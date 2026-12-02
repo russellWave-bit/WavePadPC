@@ -41,9 +41,18 @@ jobs:
           dotnet publish "$d/WavePadPC.csproj" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out
           ls -la out
 
+      - name: Make the setup
+        shell: bash
+        run: |
+          choco install innosetup -y --no-progress
+          "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "$d/installer.iss"
+          ls -la out
+
       - name: Publish a release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: pc-build-${{ github.run_number }}
           name: WavePad PC build ${{ github.run_number }}
-          files: out/WavePadPC.exe
+          files: |
+            out/WavePadSetup.exe
+            out/WavePadPC.exe
