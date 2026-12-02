@@ -1,0 +1,49 @@
+name: Build WavePad PC
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Get the files
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Unpack the project
+        shell: bash
+        run: |
+          if [ ! -f WavePadPC.csproj ]; then
+            if ls *.zip >/dev/null 2>&1; then
+              for f in *.zip; do echo "unpacking $f"; unzip -q -o "$f"; done
+            else
+              echo "No project in the repo yet. Upload WavePadPC.zip and this will build."; exit 1
+            fi
+          fi
+          if [ -f WavePadPC.csproj ]; then echo "d=." > "$GITHUB_ENV"; else echo "d=WavePadPC" > "$GITHUB_ENV"; fi
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build the program
+        shell: bash
+        run: |
+          mkdir -p out
+          dotnet publish "$d/WavePadPC.csproj" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out
+          ls -la out
+
+      - name: Publish a release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pc-build-${{ github.run_number }}
+          name: WavePad PC build ${{ github.run_number }}
+          files: out/WavePadPC.exe
