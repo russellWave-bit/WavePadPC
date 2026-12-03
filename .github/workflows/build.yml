@@ -41,6 +41,17 @@ jobs:
           dotnet publish "$d/WavePadPC.csproj" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out
           ls -la out
 
+      - name: Get adb for the USB option
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out/adb | Out-Null
+          try {
+            Invoke-WebRequest -Uri https://dl.google.com/android/repository/platform-tools-latest-windows.zip -OutFile pt.zip
+            Expand-Archive pt.zip -DestinationPath pt -Force
+            Copy-Item pt/platform-tools/adb.exe, pt/platform-tools/AdbWinApi.dll, pt/platform-tools/AdbWinUsbApi.dll out/adb/
+          } catch { Write-Host "adb download failed: $_" }
+          Get-ChildItem out/adb
+
       - name: Make the setup
         shell: bash
         run: |
